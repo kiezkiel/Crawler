@@ -1,0 +1,26 @@
+# Virtual environment
+.venv/
+venv/
+
+# Runtime & sensitive local data (never commit)
+session_profile/
+ket-qua/
+logs/
+state.db
+state.db-wal
+state.db-shm
+*.sqlite
+*.sqlite3
+
+# Python & test caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.pytest_tmp/
+
+# Environment & IDE
+.env
+.env.*
+.vscode/
+.idea/

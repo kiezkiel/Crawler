@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MILO Social Listening Crawler — Dual Flow Console</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            slate: {
+              950: '#090d16',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-200 antialiased">
+
+  <!-- Top Live Status Bar -->
+  <header class="sticky top-0 z-40 border-b border-slate-800 bg-slate-900/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="2"></circle>
+            <path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm font-bold tracking-tight text-white sm:text-base">MILO Social Listening Crawler</h1>
+            <span class="rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-300">Dual Flow</span>
+          </div>
+          <p class="mono-font text-[11px] text-slate-400">Root: D:\milo-crawler &bull; Camoufox Sequential Worker</p>
+        </div>
+      </div>
+
+      <!-- Status Controls -->
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Auth Badge & Actions -->
+        <div class="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/80 px-2.5 py-1.5">
+          <span id="auth-badge" class="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-xs font-semibold text-amber-300">
+            <span class="h-2 w-2 rounded-full bg-amber-400"></span>
+            <span id="auth-badge-text">Checking Session</span>
+          </span>
+          <button id="btn-sign-in" type="button" class="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1 text-xs font-semibold text-white transition hover:bg-emerald-500 active:scale-95">
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+              <polyline points="10 17 15 12 10 7"></polyline>
+              <line x1="15" y1="12" x2="3" y2="12"></line>
+            </svg>
+            Sign in to Facebook
+          </button>
+          <button id="btn-verify-session" type="button" title="Verify Session" class="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 transition hover:bg-slate-700 active:scale-95">
+            <svg class="h-3.5 w-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              <path d="m9 12 2 2 4-4"></path>
+            </svg>
+            Verify Session
+          </button>
+          <button id="btn-logout" type="button" title="Logout / Clear Session" class="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:border-rose-500/40 hover:bg-rose-950/40 hover:text-rose-300 active:scale-95">
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            Logout / Clear
+          </button>
+        </div>
+
+        <!-- Daily Cap & Counter -->
+        <div class="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/80 px-3 py-1.5">
+          <div class="text-right">
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">GraphQL Today</div>
+            <div id="usage-counter" class="mono-font text-xs font-bold text-white">0 / 150</div>
+          </div>
+          <div class="h-6 w-px bg-slate-800"></div>
+          <div class="flex items-center gap-1">
+            <label for="input-daily-cap" class="text-[11px] text-slate-400">Cap</label>
+            <input id="input-daily-cap" type="number" min="10" max="1000" value="150" class="mono-font w-16 rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-xs text-white focus:border-emerald-500 focus:outline-none" />
+            <div class="hidden items-center gap-1 sm:flex">
+              <button type="button" data-cap-preset="150" class="cap-preset-btn rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-300 hover:bg-slate-700">150</button>
+              <button type="button" data-cap-preset="200" class="cap-preset-btn rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-300 hover:bg-slate-700">200</button>
+              <button type="button" data-cap-preset="250" class="cap-preset-btn rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-300 hover:bg-slate-700">250</button>
+            </div>
+            <button id="btn-save-cap" type="button" class="rounded bg-slate-700 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-slate-600">Set</button>
+          </div>
+        </div>
+
+        <!-- Emergency Stop -->
+        <button id="btn-emergency-stop" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/50 bg-rose-600 px-3.5 py-2 text-xs font-bold uppercase tracking-wide text-white shadow-sm transition hover:bg-rose-500 active:scale-95">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"></polygon>
+            <rect x="9" y="9" width="6" height="6"></rect>
+          </svg>
+          Emergency Stop
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl space-y-5 px-4 py-5">
+
+    <!-- Safety Circuit Breaker Red Alert Banner -->
+    <section id="circuit-breaker-banner" class="hidden rounded-xl border-2 border-rose-500 bg-rose-950/70 p-4 shadow-lg">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <div class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-500/20 text-rose-400">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+              <line x1="12" y1="9" x2="12" y2="13"></line>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold uppercase tracking-wide text-rose-200">Safety Circuit Breaker Tripped — Crawler Locked</h2>
+            <p id="cb-reason" class="mt-1 text-sm text-rose-100">Checkpoint or account warning detected.</p>
+            <div class="mt-2 flex flex-wrap items-center gap-3 text-xs text-rose-300">
+              <span id="cb-timestamp" class="mono-font"></span>
+              <a id="cb-screenshot-link" href="#" target="_blank" class="hidden inline-flex items-center gap-1 underline hover:text-white">
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                  <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                  <polyline points="21 15 16 10 5 21"></polyline>
+                </svg>
+                View Checkpoint Screenshot
+              </a>
+            </div>
+          </div>
+        </div>
+        <button id="btn-clear-cb" type="button" class="rounded-lg border border-rose-400/50 bg-rose-800/80 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-rose-700">
+          Acknowledge &amp; Clear Lock
+        </button>
+      </div>
+    </section>
+
+    <!-- Auth Gate Lock Banner -->
+    <section id="auth-gate-banner" class="hidden rounded-xl border border-amber-500/40 bg-amber-950/30 p-4">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-amber-200">Crawler Controls Locked — Facebook Session Required</h2>
+            <p class="text-xs text-amber-100/80">Click <strong>Sign in to Facebook</strong> to launch a headed Camoufox browser. Once you log in, the session is saved in <span class="mono-font">D:\milo-crawler\session_profile</span> and controls unlock automatically.</p>
+          </div>
+        </div>
+        <button id="btn-gate-signin" type="button" class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 active:scale-95">
+          Sign in to Facebook
+        </button>
+      </div>
+    </section>
+
+    <!-- Compact Metrics Row -->
+    <section class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div class="panel-card p-3.5">
+        <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Posts Collected Today</div>
+        <div id="stat-posts-today" class="mono-font mt-1 text-xl font-bold text-white">0</div>
+      </div>
+      <div class="panel-card p-3.5">
+        <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Comments Today</div>
+        <div id="stat-comments-today" class="mono-font mt-1 text-xl font-bold text-white">0</div>
+      </div>
+      <div class="panel-card p-3.5">
+        <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Total Unique Seen Posts</div>
+        <div id="stat-seen-total" class="mono-font mt-1 text-xl font-bold text-emerald-400">0</div>
+      </div>
+      <div class="panel-card p-3.5">
+        <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">ZIP Archives Ready</div>
+        <div id="stat-exports-count" class="mono-font mt-1 text-xl font-bold text-sky-400">0</div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3" role="tablist">
+      <button type="button" role="tab" aria-selected="true" data-tab="tab-discovery" class="tab-btn inline-flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-4 py-2 text-xs font-semibold text-slate-300 transition hover:text-white">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        1. Discovery Flow (Keywords)
+      </button>
+      <button type="button" role="tab" aria-selected="false" data-tab="tab-targets" class="tab-btn inline-flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-4 py-2 text-xs font-semibold text-slate-300 transition hover:text-white">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+          <circle cx="9" cy="7" r="4"></circle>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+        </svg>
+        2. Target URLs (Discovery &amp; Focus)
+      </button>
+      <button type="button" role="tab" aria-selected="false" data-tab="tab-terminal" class="tab-btn inline-flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-4 py-2 text-xs font-semibold text-slate-300 transition hover:text-white">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="4 17 10 11 4 5"></polyline>
+          <line x1="12" y1="19" x2="20" y2="19"></line>
+        </svg>
+        3. Live Terminal &amp; Exports
+      </button>
+    </nav>
+
+    <!-- TAB 1: Discovery Flow (Daily Keyword Crawler) -->
+    <section id="tab-discovery" class="tab-panel space-y-5">
+      <div class="grid gap-5 lg:grid-cols-3">
+        <!-- Run Control Card -->
+        <div class="panel-card flex flex-col justify-between p-5">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-white">Daily Batch Runner</h2>
+              <span id="rotation-cursor-badge" class="mono-font rounded bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300">Cursor: 0 / 15</span>
+            </div>
+            <p class="text-xs leading-relaxed text-slate-400">
+              Runs <strong class="text-emerald-400">milo</strong> first plus the next <strong class="text-white">7 rotating keywords</strong> (8/day). The SQLite cursor persists across shutdowns and weekends.
+            </p>
+
+            <div class="rounded-lg border border-slate-800 bg-slate-950/70 p-3">
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Today's 8 Queued Keywords</div>
+              <ol id="todays-keywords-list" class="mt-2 space-y-1 text-xs text-slate-200"></ol>
+            </div>
+
+            <label class="flex cursor-pointer items-center justify-between rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2.5">
+              <div>
+                <div class="text-xs font-semibold text-white">Collect Comments</div>
+                <div class="text-[11px] text-slate-400">Default OFF to conserve GraphQL request budget</div>
+              </div>
+              <input id="toggle-kw-comments" type="checkbox" class="h-4 w-4 rounded border-slate-700 bg-slate-900 text-emerald-500 focus:ring-emerald-500" />
+            </label>
+          </div>
+
+          <button id="btn-run-keywords" type="button" class="crawler-action-btn mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-500 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            Run Today's Batch
+          </button>
+        </div>
+
+        <!-- Dynamic Keyword Queue (Focus -> Discovery Loop) -->
+        <div class="panel-card p-5 lg:col-span-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-white">Dynamic Keyword Queue (Focus &rarr; Discovery Loop)</h2>
+              <p class="text-xs text-slate-400">Inject new topics spotted in Focus communities, prioritize them for the next batch, or remove stale terms.</p>
+            </div>
+            <span id="total-keywords-badge" class="mono-font rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-xs text-slate-300">16 keywords</span>
+          </div>
+
+          <form id="form-add-keyword" class="mt-4 flex flex-wrap items-center gap-2">
+            <input id="input-new-keyword" type="text" required placeholder="Add topic keyword (e.g. sữa hạt cho bé)..." class="min-w-[220px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none" />
+            <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-300">
+              <input id="check-new-kw-priority" type="checkbox" class="h-3.5 w-3.5 rounded border-slate-700 bg-slate-900 text-emerald-500" />
+              Prioritize Next
+            </label>
+            <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-sky-500 active:scale-95">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              Add Keyword
+            </button>
+          </form>
+
+          <div id="keyword-queue-grid" class="mt-4 max-h-[360px] space-y-1.5 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Target URL Crawler (Groups, Pages & Personal Profiles) -->
+    <section id="tab-targets" class="tab-panel hidden space-y-5">
+      <div class="grid gap-5 lg:grid-cols-2">
+        <!-- Flexible Source URL Input & Discovery Test-Crawl -->
+        <div class="panel-card p-5 space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-white">Flexible Target URL Crawler</h2>
+              <p class="text-xs text-slate-400">Paste one or multiple public Facebook URLs. Auto-detects Public Groups, Pages, and Personal Profiles.</p>
+            </div>
+            <span id="cooldown-pill" class="mono-font rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">Cooldown Ready</span>
+          </div>
+
+          <div id="cooldown-warning-box" class="hidden rounded-lg border border-amber-500/40 bg-amber-950/40 p-3 text-xs text-amber-200">
+            <div class="font-semibold">1-Hour Cooldown Warning</div>
+            <p id="cooldown-warning-text" class="mt-0.5 text-amber-100/80"></p>
+            <label class="mt-2 inline-flex cursor-pointer items-center gap-2 font-medium text-amber-300">
+              <input id="check-override-cooldown" type="checkbox" class="h-3.5 w-3.5 rounded border-amber-500 bg-slate-900 text-amber-500" />
+              Acknowledge risk and override 1-hour cooldown
+            </label>
+          </div>
+
+          <div>
+            <label for="textarea-target-urls" class="mb-1.5 block text-xs font-medium text-slate-300">Facebook URLs (one per line or comma-separated)</label>
+            <textarea id="textarea-target-urls" rows="4" placeholder="https://www.facebook.com/groups/example&#10;https://www.facebook.com/MILOVietnam&#10;https://www.facebook.com/profile.php?id=10000000000" class="mono-font w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"></textarea>
+          </div>
+
+          <div id="parsed-url-preview" class="flex flex-wrap gap-1.5"></div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/60 p-2.5 text-xs">
+              <input type="radio" name="target-crawl-mode" value="discovery_test" checked class="text-emerald-500" />
+              <div>
+                <div class="font-semibold text-white">Discovery Test-Crawl</div>
+                <div class="text-[11px] text-slate-400">7 days + up to 5 comments</div>
+              </div>
+            </label>
+            <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/60 p-2.5 text-xs">
+              <input type="radio" name="target-crawl-mode" value="focus_daily" class="text-emerald-500" />
+              <div>
+                <div class="font-semibold text-white">Ad-hoc Focus Crawl</div>
+                <div class="text-[11px] text-slate-400">Targeted daily scrape</div>
+              </div>
+            </label>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 pt-1">
+            <label class="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-300">
+              <input id="toggle-target-comments" type="checkbox" checked class="h-4 w-4 rounded border-slate-700 bg-slate-900 text-emerald-500" />
+              Collect comments (up to 5 posts/target)
+            </label>
+            <button id="btn-run-targets" type="button" class="crawler-action-btn inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              Run Target Crawl
+            </button>
+          </div>
+        </div>
+
+        <!-- Focus Daily Crawl Mode (Saved Approved Sources) -->
+        <div class="panel-card p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-white">Focus Daily Crawl Mode (Saved Sources)</h2>
+              <p class="text-xs text-slate-400">Manage approved groups, pages, and profiles for targeted daily runs.</p>
+            </div>
+            <button id="btn-run-focus" type="button" class="crawler-action-btn inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-sky-500 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              Run Selected Focus
+            </button>
+          </div>
+
+          <form id="form-add-focus" class="grid gap-2 sm:grid-cols-5">
+            <input id="input-focus-url" type="url" required placeholder="Facebook URL (group/page/profile)" class="sm:col-span-3 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none" />
+            <input id="input-focus-label" type="text" placeholder="Label (optional)" class="sm:col-span-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none" />
+            <button type="submit" class="sm:col-span-1 rounded-lg bg-slate-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-600">Save URL</button>
+          </form>
+
+          <div id="focus-sources-list" class="max-h-[250px] space-y-2 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <!-- 4-Criteria Quick Scorer & Handoff for Jimmy & Alex -->
+      <div class="panel-card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold text-white">4-Criteria Quick Scorer &amp; Handoff (Jimmy &amp; Alex)</h2>
+            <p class="text-xs text-slate-400">Evaluate crawled candidate groups/sources on Right Audience, Relevant Topics, Active, and Limited Sales. Exports clean JSON/CSV inside every ZIP.</p>
+          </div>
+          <button id="btn-export-handoff" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Export Handoff ZIP
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
+              <tr>
+                <th class="py-2 pr-3">Source</th>
+                <th class="px-2 py-2 text-center">Right Audience</th>
+                <th class="px-2 py-2 text-center">Relevant Topics</th>
+                <th class="px-2 py-2 text-center">Active</th>
+                <th class="px-2 py-2 text-center">Limited Sales</th>
+                <th class="px-2 py-2 text-center">Score</th>
+                <th class="px-2 py-2">Decision</th>
+                <th class="px-2 py-2">Notes</th>
+                <th class="py-2 pl-2 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="scorer-tbody" class="divide-y divide-slate-800/80"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Private Candidates Log -->
+      <div class="panel-card p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-white">Rejected Private Candidates</h2>
+            <p class="text-xs text-slate-400">Private groups detected during Test-Crawl are skipped automatically and logged in SQLite (<span class="mono-font">private_candidates</span>).</p>
+          </div>
+          <span id="private-count-badge" class="mono-font rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300">0</span>
+        </div>
+        <div id="private-candidates-list" class="space-y-1.5 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Live Terminal & Exports -->
+    <section id="tab-terminal" class="tab-panel hidden space-y-5">
+      <!-- Live Progress Card -->
+      <div class="panel-card p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2">
+            <span id="progress-status-dot" class="h-2.5 w-2.5 rounded-full bg-slate-600"></span>
+            <span id="progress-label" class="font-semibold text-white">Idle — waiting for crawl command</span>
+          </div>
+          <div class="flex items-center gap-4 mono-font text-slate-300">
+            <span id="progress-run-counts">Posts: 0 | Comments: 0</span>
+            <span id="progress-percent">0%</span>
+          </div>
+        </div>
+        <div class="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-800">
+          <div id="progress-bar" class="h-full w-0 rounded-full bg-emerald-500 transition-all duration-300"></div>
+        </div>
+      </div>
+
+      <div class="grid gap-5 lg:grid-cols-3">
+        <!-- Live WebSocket Terminal -->
+        <div class="panel-card flex flex-col p-4 lg:col-span-2">
+          <div class="mb-3 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm font-bold text-white">Live WebSocket Terminal</h2>
+              <span id="ws-status-pill" class="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-400">Connecting...</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="inline-flex cursor-pointer items-center gap-1.5 text-xs text-slate-400">
+                <input id="toggle-autoscroll" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-700 bg-slate-900 text-emerald-500" />
+                Auto-scroll
+              </label>
+              <button id="btn-clear-terminal" type="button" class="rounded border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-300 hover:bg-slate-700">Clear</button>
+            </div>
+          </div>
+          <div id="terminal-output" class="mono-font h-[420px] overflow-y-auto rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs leading-relaxed"></div>
+        </div>
+
+        <!-- Generated ZIP Exports -->
+        <div class="panel-card flex flex-col p-4">
+          <div class="mb-3 flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-white">ZIP Exports</h2>
+              <p class="mono-font text-[11px] text-slate-400">D:\milo-crawler\ket-qua\</p>
+            </div>
+            <button id="btn-refresh-exports" type="button" class="rounded border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-300 hover:bg-slate-700">Refresh</button>
+          </div>
+          <div id="exports-list" class="max-h-[420px] flex-1 space-y-2 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+
+      <!-- Recent Run History -->
+      <div class="panel-card p-4">
+        <h2 class="mb-3 text-sm font-bold text-white">Recent Run History</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
+              <tr>
+                <th class="py-2 pr-3">Run ID</th>
+                <th class="px-2 py-2">Mode</th>
+                <th class="px-2 py-2">Status</th>
+                <th class="px-2 py-2">Posts</th>
+                <th class="px-2 py-2">Comments</th>
+                <th class="px-2 py-2">GraphQL Hits</th>
+                <th class="px-2 py-2">Export</th>
+                <th class="py-2 pl-2">Started</th>
+              </tr>
+            </thead>
+            <tbody id="runs-tbody" class="divide-y divide-slate-800/80"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
